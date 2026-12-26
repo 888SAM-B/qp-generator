@@ -1,0 +1,43 @@
+import mongoose from 'mongoose';
+import { logger } from './logger.js';
+
+mongoose.set('strictQuery', true);
+
+export async function connectDatabase(uri) {
+  if (!uri) {
+    throw new Error('MONGODB_URI is required to connect to MongoDB.');
+  }
+
+  mongoose.connection.on('error', (err) => {
+    logger.error({ err }, 'MongoDB connection error');
+  });
+
+  mongoose.connection.on('disconnected', () => {
+    logger.warn('MongoDB disconnected');
+  });
+
+  await mongoose.connect(uri, {
+    serverSelectionTimeoutMS: 10000,
+    maxPoolSize: 20,
+  });
+
+  logger.info({ dbName: mongoose.connection.name }, 'Connected to MongoDB');
+  return mongoose.connection;
+}
+
+export async function disconnectDatabase() {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+    logger.info('MongoDB connection closed');
+  }
+}
+
+export function getDatabaseState() {
+  const states = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting',
+  };
+  return states[mongoose.connection.readyState] || 'unknown';
+}
