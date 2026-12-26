@@ -23,7 +23,7 @@ import questionsRoutes from './modules/editor/questions.routes.js';
 import answersRoutes from './modules/editor/answers.routes.js';
 import { sendSuccess } from './utils/apiResponse.js';
 
-export function createApp() {
+export function createApp({ beforeRoutes } = {}) {
   const app = express();
 
   app.set('trust proxy', 1);
@@ -32,18 +32,35 @@ export function createApp() {
   app.use(requestIdMiddleware);
   app.use(helmet());
 
-  app.use(
-    cors({
+  app.use((req, res, next) => {
+    const requestHost = req.headers.host;
+    const allowedOrigins = new Set(env.ALLOWED_ORIGINS);
+    if (process.env.VERCEL_URL) {
+      allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+    }
+    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+      allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+    }
+
+    return cors({
       origin(origin, callback) {
         if (!origin) return callback(null, true);
-        if (env.ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+        if (allowedOrigins.has(origin)) return callback(null, true);
+        // Allow same-origin requests behind Vercel Services single-domain routing
+        if (requestHost) {
+          try {
+            if (new URL(origin).host === requestHost) return callback(null, true);
+          } catch {
+            // Fall through to reject malformed Origin header
+          }
+        }
         return callback(new Error('Not allowed by CORS'));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
-    })
-  );
+    })(req, res, next);
+  });
 
   app.use(globalRateLimiter);
   app.use(express.json({ limit: '1mb' }));
@@ -65,6 +82,10 @@ export function createApp() {
   }
 
   const api = env.API_PREFIX;
+
+  if (typeof beforeRoutes === 'function') {
+    app.use(beforeRoutes);
+  }
 
   app.get(`${api}/health`, (_req, res) => {
     return sendSuccess(res, {

@@ -3,26 +3,48 @@ import { logger } from './logger.js';
 
 mongoose.set('strictQuery', true);
 
+let listenersAttached = false;
+let connectPromise = null;
+
 export async function connectDatabase(uri) {
   if (!uri) {
     throw new Error('MONGODB_URI is required to connect to MongoDB.');
   }
 
-  mongoose.connection.on('error', (err) => {
-    logger.error({ err }, 'MongoDB connection error');
-  });
+  // Reuse active connection across warm serverless invocations
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
 
-  mongoose.connection.on('disconnected', () => {
-    logger.warn('MongoDB disconnected');
-  });
+  if (mongoose.connection.readyState === 2 && connectPromise) {
+    await connectPromise;
+    return mongoose.connection;
+  }
 
-  await mongoose.connect(uri, {
+  if (!listenersAttached) {
+    listenersAttached = true;
+    mongoose.connection.on('error', (err) => {
+      logger.error({ err }, 'MongoDB connection error');
+    });
+    mongoose.connection.on('disconnected', () => {
+      logger.warn('MongoDB disconnected');
+      connectPromise = null;
+    });
+  }
+
+  connectPromise = mongoose.connect(uri, {
     serverSelectionTimeoutMS: 10000,
     maxPoolSize: 20,
   });
 
-  logger.info({ dbName: mongoose.connection.name }, 'Connected to MongoDB');
-  return mongoose.connection;
+  try {
+    await connectPromise;
+    logger.info({ dbName: mongoose.connection.name }, 'Connected to MongoDB');
+    return mongoose.connection;
+  } catch (err) {
+    connectPromise = null;
+    throw err;
+  }
 }
 
 export async function disconnectDatabase() {
