@@ -81,7 +81,7 @@ export async function updateUserProfile(userId, updates) {
   }
 
   const user = await User.findByIdAndUpdate(userId, sanitized, {
-    new: true,
+    returnDocument: 'after',
     runValidators: true,
   });
 

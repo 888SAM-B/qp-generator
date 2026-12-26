@@ -12,6 +12,15 @@ import { notFoundHandler, errorHandler } from './middleware/error.middleware.js'
 import authRoutes from './modules/auth/auth.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import subjectRoutes from './modules/subjects/subjects.routes.js';
+import documentRoutes from './modules/documents/documents.routes.js';
+import patternRoutes from './modules/patterns/patterns.routes.js';
+import generationRoutes from './modules/generation/generation.routes.js';
+import papersRoutes from './modules/generation/papers.routes.js';
+import templateRoutes from './modules/templates/templates.routes.js';
+import exportRoutes from './modules/exports/exports.routes.js';
+import questionPapersRoutes from './modules/editor/questionPapers.routes.js';
+import questionsRoutes from './modules/editor/questions.routes.js';
+import answersRoutes from './modules/editor/answers.routes.js';
 import { sendSuccess } from './utils/apiResponse.js';
 
 export function createApp() {
@@ -71,6 +80,15 @@ export function createApp() {
   app.use(`${api}/auth`, authRoutes);
   app.use(`${api}/dashboard`, dashboardRoutes);
   app.use(`${api}/subjects`, subjectRoutes);
+  app.use(`${api}/documents`, documentRoutes);
+  app.use(`${api}/patterns`, patternRoutes);
+  app.use(`${api}/generation`, generationRoutes);
+  app.use(`${api}/papers`, papersRoutes);
+  app.use(`${api}/document-templates`, templateRoutes);
+  app.use(`${api}/exports`, exportRoutes);
+  app.use(`${api}/question-papers`, questionPapersRoutes);
+  app.use(`${api}/questions`, questionsRoutes);
+  app.use(`${api}/answers`, answersRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

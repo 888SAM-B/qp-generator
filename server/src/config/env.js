@@ -1,7 +1,11 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config({ quiet: true });
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Always resolve server/.env relative to this file so scripts work from any working directory
+dotenv.config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 
 const booleanFromEnv = (defaultValue = false) =>
   z
@@ -37,6 +41,25 @@ const envSchema = z.object({
   AUTH_RATE_LIMIT_MAX_REQUESTS: numberFromEnv(20),
   AI_RATE_LIMIT_MAX_REQUESTS: numberFromEnv(30),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  CLOUDINARY_UPLOAD_FOLDER: z.string().optional().default('qp-generator'),
+  CLOUDINARY_SIGNED_URL_TTL_SECONDS: numberFromEnv(900),
+  MAX_UPLOAD_FILE_SIZE_MB: numberFromEnv(25),
+  OCR_ENABLED: booleanFromEnv(true),
+  OCR_LANGUAGE: z.string().optional().default('eng'),
+  OCR_MIN_CHARS_PER_PAGE: numberFromEnv(50),
+  CHUNK_MAX_CHARS: numberFromEnv(1400),
+  CHUNK_OVERLAP_CHARS: numberFromEnv(180),
+  DOC_QUEUE_CONCURRENCY: numberFromEnv(2),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().optional().default('gemini-3.5-flash-lite'),
+  GEMINI_EMBEDDING_MODEL: z.string().optional().default('gemini-embedding-001'),
+  GEMINI_MAX_RETRIES: numberFromEnv(3),
+  GEMINI_TIMEOUT_MS: numberFromEnv(60000),
+  GENERATION_BATCH_SIZE: numberFromEnv(5),
+  GENERATION_QUEUE_CONCURRENCY: numberFromEnv(2),
   SEED_ADMIN_NAME: z.string().optional().default('System Admin'),
   SEED_ADMIN_EMAIL: z.string().optional().default(''),
   SEED_ADMIN_PASSWORD: z.string().optional().default(''),

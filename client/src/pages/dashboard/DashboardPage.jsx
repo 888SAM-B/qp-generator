@@ -65,16 +65,16 @@ export function DashboardPage() {
     {
       label: 'Uploaded Documents',
       value: metrics.totalDocuments,
-      sub: 'Document engine arrives in Phase 2',
+      sub: 'Syllabi & study materials stored in Cloudinary',
       icon: FileText,
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-brand-50 text-brand-800',
     },
     {
       label: 'Generated Papers',
       value: metrics.totalQuestionPapers,
-      sub: 'AI generation arrives in Phase 4',
+      sub: 'Question papers with separate answer keys',
       icon: GraduationCap,
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-brand-50 text-brand-800',
     },
   ];
 
@@ -191,14 +191,52 @@ export function DashboardPage() {
               <h2 className="text-base font-semibold text-slate-900">Recent Generation History</h2>
               <p className="text-xs text-slate-500">Latest question papers & answer keys</p>
             </div>
-            <Badge variant="neutral">Phase 4</Badge>
+            <Link
+              to="/papers"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-800 hover:underline"
+            >
+              View all <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <EmptyState
-            icon={GraduationCap}
-            title="No papers generated yet"
-            description="Once Document Intelligence (Phase 2), Pattern Builder (Phase 3), and Gemini Generation (Phase 4) are enabled, your generated papers will appear here."
-            className="border-slate-200 bg-slate-50/50 py-8"
-          />
+          {summary?.recentGenerationHistory?.length > 0 ? (
+            <div className="divide-y divide-slate-100">
+              {summary.recentGenerationHistory.map((job) => (
+                <Link
+                  key={job.id}
+                  to={job.paperId ? `/papers/${job.paperId}` : '/papers'}
+                  className="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-slate-50/80"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      {job.subjectCode && <Badge variant="brand">{job.subjectCode}</Badge>}
+                      <span className="truncate text-sm font-medium text-slate-900">
+                        {job.title || 'Generation Job'}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500 capitalize">
+                      {job.mode?.replace('_', ' ')} · {job.status}
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={GraduationCap}
+              title="No papers generated yet"
+              description="Start a Syllabus-Based, Study-Material-Based, or Combined generation workflow."
+              action={
+                <Link to="/generate">
+                  <Button size="sm">
+                    <Sparkles className="h-4 w-4" />
+                    Generate Paper
+                  </Button>
+                </Link>
+              }
+              className="border-slate-200 bg-slate-50/50 py-8"
+            />
+          )}
         </Card>
       </div>
 
@@ -213,14 +251,57 @@ export function DashboardPage() {
               Reusable mark distributions, sections, and internal choice rules
             </p>
           </div>
-          <Badge variant="neutral">Phase 3</Badge>
+          <Link
+            to="/patterns"
+            className="inline-flex items-center gap-1 text-xs font-medium text-brand-800 hover:underline"
+          >
+            Manage <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
-        <EmptyState
-          icon={SlidersHorizontal}
-          title="No examination patterns saved"
-          description="The dynamic pattern builder (sections, marks validation, Either/Or & unit distributions) will be built in Phase 3."
-          className="border-slate-200 bg-slate-50/50 py-8"
-        />
+
+        {summary?.recentPatterns?.length > 0 ? (
+          <div className="divide-y divide-slate-100">
+            {summary.recentPatterns.map((pat) => (
+              <Link
+                key={pat.id}
+                to={`/patterns/${pat.id}/edit`}
+                className="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-slate-50/80"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-sm font-medium text-slate-900">
+                      {pat.patternName}
+                    </span>
+                    <Badge variant={pat.validationStatus === 'valid' ? 'success' : 'danger'}>
+                      {pat.validationStatus}
+                    </Badge>
+                    {pat.isTemplate && <Badge variant="neutral">Template</Badge>}
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {pat.subjectCode ? `${pat.subjectCode} · ` : ''}
+                    {pat.sections?.length || 0} sections · {pat.calculatedTotalMarks} / {pat.maximumMarks} marks
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            icon={SlidersHorizontal}
+            title="No examination patterns saved"
+            description="Create a dynamic examination pattern with sections, marks validation, and Either/Or choice rules."
+            action={
+              <Link to="/patterns/new">
+                <Button size="sm">
+                  <Plus className="h-4 w-4" />
+                  Create Pattern
+                </Button>
+              </Link>
+            }
+            className="border-slate-200 bg-slate-50/50 py-8"
+          />
+        )}
       </Card>
     </div>
   );

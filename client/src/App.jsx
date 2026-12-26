@@ -7,6 +7,14 @@ import { DashboardPage } from './pages/dashboard/DashboardPage.jsx';
 import { SubjectsPage } from './pages/subjects/SubjectsPage.jsx';
 import { SubjectDetailsPage } from './pages/subjects/SubjectDetailsPage.jsx';
 import { SettingsPage } from './pages/settings/SettingsPage.jsx';
+import { DocumentsPage } from './pages/documents/DocumentsPage.jsx';
+import { DocumentDetailsPage } from './pages/documents/DocumentDetailsPage.jsx';
+import { PatternsPage } from './pages/patterns/PatternsPage.jsx';
+import { PatternBuilderPage } from './pages/patterns/PatternBuilderPage.jsx';
+import { GeneratePaperPage } from './pages/generation/GeneratePaperPage.jsx';
+import { PapersPage } from './pages/papers/PapersPage.jsx';
+import { PaperReviewPage } from './pages/papers/PaperReviewPage.jsx';
+import { TemplatesPage } from './pages/templates/TemplatesPage.jsx';
 import { ComingSoonPage, NotFoundPage } from './pages/common/ComingSoonPage.jsx';
 
 export function App() {
@@ -24,69 +32,15 @@ export function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/subjects" element={<SubjectsPage />} />
           <Route path="/subjects/:id" element={<SubjectDetailsPage />} />
-          <Route
-            path="/documents"
-            element={
-              <ComingSoonPage
-                title="Document Intelligence"
-                phase="Phase 2"
-                description="Private Cloudinary uploads and multi-format extraction (PDF, DOCX, PPTX) with scanned-PDF OCR detection and unit/topic structuring."
-                plannedFeatures={[
-                  'Magic-byte file validation and private Cloudinary asset storage',
-                  'Native extraction via pdf-parse v2, mammoth, and officeparser',
-                  'Automatic scanned PDF detection with Tesseract OCR fallback',
-                  'Editable unit/topic syllabus tree and chunk-level page/slide references',
-                ]}
-              />
-            }
-          />
-          <Route
-            path="/patterns"
-            element={
-              <ComingSoonPage
-                title="Examination Pattern Builder"
-                phase="Phase 3"
-                description="Configure strict section contracts including question types, marks calculation, Either/Or alternatives, unit splits, and Bloom's taxonomy targets."
-                plannedFeatures={[
-                  'Support for MCQ, Fill in Blanks, Short, Descriptive, Essay, Case-based, Programming & Numerical',
-                  'Automatic server-side total marks calculation (including internal choices)',
-                  'Unit, difficulty, and cognitive-level distribution validation',
-                  'Reusable pattern templates across subjects',
-                ]}
-              />
-            }
-          />
-          <Route
-            path="/generate"
-            element={
-              <ComingSoonPage
-                title="Generate Question Paper"
-                phase="Phase 4"
-                description="Choose Syllabus-Based or Study Material-Based generation, review the structured blueprint, and generate questions with separate answer keys via Gemini."
-                plannedFeatures={[
-                  'Syllabus-scoped vs. source-grounded evidence tracking',
-                  'Editable question blueprint before calling Gemini',
-                  'Batched structured JSON generation with bounded retries',
-                  'Independent answer key engine with marking scheme cap enforcement',
-                ]}
-              />
-            }
-          />
-          <Route
-            path="/papers"
-            element={
-              <ComingSoonPage
-                title="Question Papers & Exports"
-                phase="Phase 4–6"
-                description="Review, edit, validate, preview, and export student-facing Question Papers and separate Answer Keys in PDF and DOCX formats."
-                plannedFeatures={[
-                  'Faculty editor for questions, answers, ordering, and slot regeneration',
-                  'Automated QA report (duplicates, marks, coverage, missing answers)',
-                  'Completely separate export pipelines for Question Paper and Answer Key',
-                ]}
-              />
-            }
-          />
+          <Route path="/documents" element={<DocumentsPage />} />
+          <Route path="/documents/:id" element={<DocumentDetailsPage />} />
+          <Route path="/patterns" element={<PatternsPage />} />
+          <Route path="/patterns/new" element={<PatternBuilderPage />} />
+          <Route path="/patterns/:id/edit" element={<PatternBuilderPage />} />
+          <Route path="/generate" element={<GeneratePaperPage />} />
+          <Route path="/papers" element={<PapersPage />} />
+          <Route path="/papers/:id" element={<PaperReviewPage />} />
+          <Route path="/templates" element={<TemplatesPage />} />
           <Route
             path="/question-bank"
             element={

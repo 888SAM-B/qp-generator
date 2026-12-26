@@ -43,6 +43,16 @@ export function errorHandler(err, req, res, _next) {
     statusCode = 400;
     code = ERROR_CODES.BAD_REQUEST;
     message = 'Malformed JSON request body.';
+  } else if (err?.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      statusCode = 413;
+      code = ERROR_CODES.FILE_TOO_LARGE;
+      message = 'Uploaded file exceeds the maximum allowed size limit.';
+    } else {
+      statusCode = 400;
+      code = ERROR_CODES.BAD_REQUEST;
+      message = `File upload error: ${err.message}`;
+    }
   } else if (err?.message === 'Not allowed by CORS') {
     statusCode = 403;
     code = ERROR_CODES.FORBIDDEN;

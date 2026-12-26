@@ -1,4 +1,5 @@
 import { Subject } from '../../models/Subject.model.js';
+import { DocumentModel } from '../../models/Document.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 
 function escapeRegex(value) {
@@ -136,9 +137,18 @@ export async function updateSubject(ownerId, subjectId, updates) {
 }
 
 export async function deleteSubject(ownerId, subjectId) {
-  const deleted = await Subject.findOneAndDelete({ _id: subjectId, ownerId });
-  if (!deleted) {
+  const subject = await Subject.findOne({ _id: subjectId, ownerId });
+  if (!subject) {
     throw ApiError.notFound('Subject not found.');
   }
-  return deleted.toJSON();
+
+  const attachedDocs = await DocumentModel.countDocuments({ subjectId: subject._id, ownerId });
+  if (attachedDocs > 0) {
+    throw ApiError.conflict(
+      `Cannot delete subject with ${attachedDocs} attached document(s). Delete its documents first to avoid orphaned files.`
+    );
+  }
+
+  await Subject.deleteOne({ _id: subject._id, ownerId });
+  return subject.toJSON();
 }

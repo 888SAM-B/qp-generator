@@ -9,10 +9,13 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { EmptyState, PageSpinner } from '../../components/ui/EmptyState.jsx';
 import { SubjectFormModal } from './SubjectFormModal.jsx';
+import { DocumentUploadPanel } from '../../components/documents/DocumentUploadPanel.jsx';
+import { DocumentListSection } from '../../components/documents/DocumentListSection.jsx';
+import { SyllabusInputPanel } from '../../components/documents/SyllabusInputPanel.jsx';
 
 const TABS = [
-  { id: 'syllabus', label: 'Syllabus', icon: BookOpen, phase: 'Phase 2' },
-  { id: 'materials', label: 'Study Materials', icon: FileText, phase: 'Phase 2' },
+  { id: 'syllabus', label: 'Syllabus', icon: BookOpen, phase: null },
+  { id: 'materials', label: 'Study Materials', icon: FileText, phase: null },
   { id: 'history', label: 'Generation History', icon: History, phase: 'Phase 4' },
 ];
 
@@ -26,6 +29,7 @@ export function SubjectDetailsPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [docRefresh, setDocRefresh] = useState(0);
 
   const loadSubject = useCallback(async () => {
     setLoading(true);
@@ -166,9 +170,11 @@ export function SubjectDetailsPage() {
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {label}
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
-                  {phase}
-                </span>
+                {phase && (
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+                    {phase}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -176,19 +182,50 @@ export function SubjectDetailsPage() {
       </div>
 
       {activeTab === 'syllabus' && (
-        <EmptyState
-          icon={BookOpen}
-          title="Syllabus upload & topic extraction (Phase 2)"
-          description="In Phase 2 you will upload PDF, DOCX, or PPTX syllabi to Cloudinary, automatically extract units and topics (with OCR support for scanned PDFs), and review/edit them here."
-        />
+        <div className="space-y-6">
+          <SyllabusInputPanel
+            subjectId={subject.id}
+            subjectName={subject.name}
+            onCreated={(createdDoc) => {
+              setDocRefresh((n) => n + 1);
+              loadSubject();
+              if (createdDoc?.sourceType === 'paste' && createdDoc?.id) {
+                navigate(`/documents/${createdDoc.id}`);
+              }
+            }}
+          />
+          <DocumentListSection
+            subjectId={subject.id}
+            fixedDocumentType="syllabus"
+            refreshTrigger={docRefresh}
+            onDocumentsChanged={() => {
+              setDocRefresh((n) => n + 1);
+              loadSubject();
+            }}
+          />
+        </div>
       )}
 
       {activeTab === 'materials' && (
-        <EmptyState
-          icon={FileText}
-          title="Study material intelligence (Phase 2)"
-          description="Upload lecture notes, textbooks, and slide decks for chunking, indexing, and source-grounded question & answer generation."
-        />
+        <div className="space-y-6">
+          <DocumentUploadPanel
+            fixedSubjectId={subject.id}
+            defaultDocumentType="study_material"
+            onUploaded={() => {
+              setDocRefresh((n) => n + 1);
+              loadSubject();
+            }}
+          />
+          <DocumentListSection
+            subjectId={subject.id}
+            fixedDocumentType="study_material"
+            refreshTrigger={docRefresh}
+            onDocumentsChanged={() => {
+              setDocRefresh((n) => n + 1);
+              loadSubject();
+            }}
+          />
+        </div>
       )}
 
       {activeTab === 'history' && (
