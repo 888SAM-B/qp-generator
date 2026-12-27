@@ -11,6 +11,9 @@ async function seedAdmin() {
   if (!env.SEED_ADMIN_EMAIL || !env.SEED_ADMIN_PASSWORD) {
     throw new Error('SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be configured.');
   }
+  if (env.NODE_ENV === 'production' && /ChangeMeStrong|replace_with/i.test(env.SEED_ADMIN_PASSWORD)) {
+    throw new Error('Refusing to seed admin with a placeholder SEED_ADMIN_PASSWORD in production.');
+  }
 
   await connectDatabase(env.MONGODB_URI);
 

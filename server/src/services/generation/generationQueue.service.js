@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { executeGenerationJob } from './generationPipeline.service.js';
@@ -16,6 +17,25 @@ function notifyIfIdle() {
   }
 }
 
+function runGeneration(jobId) {
+  const task = (async () => {
+    try {
+      await executeGenerationJob(jobId);
+    } catch (err) {
+      logger.error({ err, jobId }, 'Unhandled generation queue worker error');
+    } finally {
+      activeJobIds.delete(jobId);
+      drainQueue();
+      notifyIfIdle();
+    }
+  })();
+
+  // Keep Vercel Serverless Function alive until background Gemini generation completes
+  if (process.env.VERCEL) {
+    waitUntil(task);
+  }
+}
+
 function drainQueue() {
   const maxConcurrency = Math.max(1, Number(env.GENERATION_QUEUE_CONCURRENCY) || 2);
 
@@ -24,17 +44,11 @@ function drainQueue() {
     queuedJobIds.delete(jobId);
     activeJobIds.add(jobId);
 
-    setImmediate(async () => {
-      try {
-        await executeGenerationJob(jobId);
-      } catch (err) {
-        logger.error({ err, jobId }, 'Unhandled generation queue worker error');
-      } finally {
-        activeJobIds.delete(jobId);
-        drainQueue();
-        notifyIfIdle();
-      }
-    });
+    if (process.env.VERCEL) {
+      runGeneration(jobId);
+    } else {
+      setImmediate(() => runGeneration(jobId));
+    }
   }
 }
 

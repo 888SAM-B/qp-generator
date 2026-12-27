@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { processDocumentPipeline } from './processingPipeline.service.js';
@@ -16,6 +17,25 @@ function notifyIfIdle() {
   }
 }
 
+function runJob(job) {
+  const task = (async () => {
+    try {
+      await processDocumentPipeline(job.documentId, job.options);
+    } catch (err) {
+      logger.error({ err, documentId: job.documentId }, 'Unhandled queue worker error');
+    } finally {
+      activeDocumentIds.delete(job.documentId);
+      drainQueue();
+      notifyIfIdle();
+    }
+  })();
+
+  // Keep Vercel Serverless Function alive until background document extraction/OCR finishes
+  if (process.env.VERCEL) {
+    waitUntil(task);
+  }
+}
+
 function drainQueue() {
   const maxConcurrency = Math.max(1, Number(env.DOC_QUEUE_CONCURRENCY) || 2);
 
@@ -24,17 +44,11 @@ function drainQueue() {
     queuedDocumentIds.delete(job.documentId);
     activeDocumentIds.add(job.documentId);
 
-    setImmediate(async () => {
-      try {
-        await processDocumentPipeline(job.documentId, job.options);
-      } catch (err) {
-        logger.error({ err, documentId: job.documentId }, 'Unhandled queue worker error');
-      } finally {
-        activeDocumentIds.delete(job.documentId);
-        drainQueue();
-        notifyIfIdle();
-      }
-    });
+    if (process.env.VERCEL) {
+      runJob(job);
+    } else {
+      setImmediate(() => runJob(job));
+    }
   }
 }
 

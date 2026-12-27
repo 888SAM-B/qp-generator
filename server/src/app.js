@@ -30,26 +30,36 @@ export function createApp({ beforeRoutes } = {}) {
   app.disable('x-powered-by');
 
   app.use(requestIdMiddleware);
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
 
   app.use((req, res, next) => {
-    const requestHost = req.headers.host;
-    const allowedOrigins = new Set(env.ALLOWED_ORIGINS);
+    const normalizeOrigin = (val) => String(val || '').trim().replace(/\/+$/, '');
+    const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+      .split(',')[0]
+      .trim();
+    const requestHost = forwardedHost || req.headers.host;
+
+    const allowedOrigins = new Set(env.ALLOWED_ORIGINS.map(normalizeOrigin).filter(Boolean));
     if (process.env.VERCEL_URL) {
-      allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+      allowedOrigins.add(normalizeOrigin(`https://${process.env.VERCEL_URL}`));
     }
     if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-      allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+      allowedOrigins.add(normalizeOrigin(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`));
     }
 
     return cors({
       origin(origin, callback) {
         if (!origin) return callback(null, true);
-        if (allowedOrigins.has(origin)) return callback(null, true);
-        // Allow same-origin requests behind Vercel Services single-domain routing
+        const cleanOrigin = normalizeOrigin(origin);
+        if (allowedOrigins.has(cleanOrigin)) return callback(null, true);
+        // Allow same-origin requests behind Vercel Services / reverse proxy routing
         if (requestHost) {
           try {
-            if (new URL(origin).host === requestHost) return callback(null, true);
+            if (new URL(cleanOrigin).host === requestHost) return callback(null, true);
           } catch {
             // Fall through to reject malformed Origin header
           }

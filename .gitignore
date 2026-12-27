@@ -19,6 +19,7 @@ client/dist/
 server/dist/
 dist/
 build/
+.vercel/
 
 # Logs
 logs/

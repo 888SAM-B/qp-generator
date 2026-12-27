@@ -78,11 +78,15 @@ export const env = Object.freeze({
     .filter(Boolean),
 });
 
+const PLACEHOLDER_SECRET_PATTERN = /replace_with|changeme|example_secret|your_secret/i;
+
 export function assertRuntimeEnv() {
   const missing = [];
   if (!env.MONGODB_URI) missing.push('MONGODB_URI');
   if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
     missing.push('JWT_SECRET (must be at least 32 characters)');
+  } else if (env.NODE_ENV === 'production' && PLACEHOLDER_SECRET_PATTERN.test(env.JWT_SECRET)) {
+    missing.push('JWT_SECRET (cannot use a placeholder secret in production)');
   }
   if (missing.length > 0) {
     throw new Error(`Missing or invalid required environment variables: ${missing.join(', ')}`);
